@@ -88,7 +88,7 @@ local function startOne(start, hooks)
 		local function report() fail(start.id, "Tern opened its pane outside any tab, so it never started; Flightdeck closed it. Start it again with worker_start.") end
 		if start.readonly or start.existing or not wtPath then report(); return end
 		tern.process.run({ wtPath, "-C", repoPath, "remove", "--yes", "--foreground", "-D", M.branchFor(start.task, start.title) }, { timeout_ms = 60000 }, report)
-	end)
+	end, true)
 end
 
 -- One worker pass: opens requested workers, closes stopping ones. done() runs when it's finished.

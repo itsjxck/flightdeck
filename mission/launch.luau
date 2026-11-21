@@ -50,14 +50,16 @@ end
 
 -- Runs `tern <args…>` (a `new session` or `new tab` command) and queues
 -- `brief` for the pane it opens. done(err, pane, cx). `onLost(pane)` runs if
--- the pane turns out to be in no tab (see flush).
-function M.open(args, brief, done, onLost)
+-- the pane turns out to be in no tab (see flush). `park`: once the brief is
+-- sent, park the pane (it leaves its tab for the session's deck, where
+-- Tern's parked panes table shows it; ⌃⇧↑).
+function M.open(args, brief, done, onLost, park)
 	local argv = { client.TERN }
 	for _, a in args do table.insert(argv, a) end
 	local ok, err = pcall(tern.process.run, argv, { timeout_ms = 15000 }, function(result, cx)
 		local pane = if result.status == 0 then string.match(result.stdout or "", "%d+") else nil
 		if not pane then done("tern " .. tostring(args[1]) .. " " .. tostring(args[2]) .. " failed: " .. (result.stderr or ""), nil, cx); return end
-		table.insert(pending, { pane = pane, brief = brief, at = tern.now() })
+		table.insert(pending, { pane = pane, brief = brief, at = tern.now(), park = park or nil })
 		if onLost then lostHandlers[pane] = onLost end
 		save()
 		done(nil, pane, cx)
@@ -73,7 +75,8 @@ function M.flush(cx)
 	local keep, changed = {}, false
 	for _, item in pending do
 		local inTab = pcall(function() assert(cx.session:tab_of(tonumber(item.pane))) end)
-		if not inTab and tern.now() - item.at > LOST_MS and cx.session:pane(tonumber(item.pane)) then
+		local info = cx.session:pane(tonumber(item.pane))
+		if not inTab and not (info and info.parked) and tern.now() - item.at > LOST_MS and cx.session:pane(tonumber(item.pane)) then
 			changed = true
 			pcall(function() cx.layout:close(tonumber(item.pane)) end)
 			local handler = lostHandlers[item.pane]
@@ -98,7 +101,13 @@ function M.flush(cx)
 			else
 				changed = true
 				local ok, err = pcall(function() cx.agents:ask(tonumber(item.pane), item.brief) end)
-				if not ok then client.warnOnce("brief " .. item.pane, "couldn't send the brief to pane " .. item.pane .. ": " .. tostring(err)) end
+				if not ok then client.warnOnce("brief " .. item.pane, "couldn't send the brief to pane " .. item.pane .. ": " .. tostring(err))
+				elseif item.park then
+					-- Parked only now: an agent must be running before its pane leaves the tab (a pane in no
+					-- tab from the start never became an agent, G2.2 2026-11-17).
+					local parked, parkErr = cx.layout:park(tonumber(item.pane))
+					if not parked then client.warnOnce("park " .. item.pane, "couldn't park pane " .. item.pane .. ": " .. tostring(parkErr)) end
+				end
 			end
 		end
 	end

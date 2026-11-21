@@ -1927,6 +1927,21 @@ tern.command({ id = "move-space-up", title = "Move space up", icon = "arrow-up",
 
 -- Shows a pane (an agent, a setup tab): its space, then the pane.
 local function showPane(cx, pane)
+	-- A parked worker: into its goal's session, then dealt into the tab you see there.
+	local info = pane and cx.session:pane(pane)
+	if info and info.parked then
+		local ms = mission.state.get()
+		for _, w in ms.workers do
+			if tonumber(w.pane) == pane then
+				for _, g in ms.goals do
+					if g.id == w.goal and g.tern_session then cx.sessions:switch(tonumber(g.tern_session)) end
+				end
+			end
+		end
+		local ok, err = cx.layout:unpark(pane)
+		if not ok then report(cx, "Couldn't bring the agent back: " .. tostring(err)) end
+		return
+	end
 	local tab = pane and cx.session:tab_of(pane)
 	if not tab then report(cx, "That pane has closed."); return end
 	for _, info in cx.session:tabs() do
