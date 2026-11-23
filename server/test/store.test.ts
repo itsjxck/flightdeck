@@ -184,6 +184,17 @@ describe("goals and conversation", () => {
     expect(store.goalIssues(g.id).length).toBe(1);
   });
 
+  test("goal_complete finishes every task the coordinator holds, its own last", () => {
+    const store = new Store(":memory:");
+    const g = store.proposeGoal(me, { title: "g", body: "", tasks: [{ key: "a", title: "a", repo: "web-app" }] });
+    store.startGoal(g.id);
+    store.joinGoal({ ...me, session: "c1" }, g.id);
+    const [a] = store.listTasks({ goal: g.id }).filter((t) => t.title === "a");
+    store.startTask({ ...me, session: "c1" }, { id: a.id });
+    store.completeGoal({ ...me, session: "c1" }, { summary: "done" });
+    expect(store.listTasks({ goal: g.id }).map((t) => t.status)).toEqual(["done", "done"]);
+  });
+
   test("a proposed goal can be deleted with its tasks; a started one can't", () => {
     const store = new Store(":memory:");
     const g = store.proposeGoal(me, { title: "g", body: "", tasks: [{ key: "a", title: "a", repo: "web-app" }, { key: "b", title: "b", repo: "web-app", needs: ["a"] }] });

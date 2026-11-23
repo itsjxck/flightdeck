@@ -15,6 +15,8 @@ export interface Task {
   id: number; goal: number | null; title: string; body: string; repo: string | null;
   branch: string | null; worktree: string | null; pr: string | null; status: TaskStatus;
   readonly: number; session: string | null; started_by: string | null; created: number; updated: number;
+  // Its number in its goal (G3.2 → 2; 0 is the coordinator's own task) or among loose tasks.
+  seq: number;
 }
 export interface Goal {
   id: number; title: string; body: string; coordinator: string | null;
@@ -398,10 +400,13 @@ export class Store {
     if (waiting.length) problems.push(`${waiting.length} question(s) still wait for the user: the goal isn't done while it needs their direction`);
     if (problems.length) throw new Error(`${Store.gid(g.id)} isn't done yet:\n- ${problems.join("\n- ")}`);
     const keptLines = [...kept].map(([task, reason]) => `- ${this.tref(task)}: worktree kept (${reason})`);
-    const own = this.listTasks({ goal: g.id }).find((t) => t.session === g.coordinator && t.status === "doing");
+    // The coordinator may also have taken a task itself (G7.4, 2026-11-19): finish every task it holds,
+    // with the summary on its own coordinating task (seq 0), so none stays "doing" after the goal ends.
+    const held = this.listTasks({ goal: g.id }).filter((t) => t.session === g.coordinator && t.status === "doing");
+    const own = held.find((t) => t.seq === 0) ?? held[0];
     this.db.transaction(() => {
+      for (const t of held) this.touch(t.id, { status: "done" });
       if (own) {
-        this.touch(own.id, { status: "done" });
         this.addEvent({ task: own.id, goal: g.id, author: caller.session, kind: "done",
           body: `**Goal complete:** ${a.summary}${keptLines.length ? "\n\n" + keptLines.join("\n") : ""}`, options: null, recommended: null, to_target: null });
       }
