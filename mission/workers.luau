@@ -150,11 +150,8 @@ end
 function M.run(hooks, done)
 	client.api("GET", "/api/workers", nil, function(list, err)
 		if err or type(list) ~= "table" then done(); return end
-		-- One new tab at a time: two `tern new tab` into one session at the same
-		-- moment once left a worker's pane outside any tab (2026-11-17), where it
-		-- never became an agent. The next poll starts the next one.
-		if next(launching) == nil then
-			for _, start in (list.starts or {}) do startOne(start, hooks); break end
+		for _, start in (list.starts or {}) do
+			if not launching[start.id] then startOne(start, hooks) end
 		end
 		for _, stop in (list.stops or {}) do
 			local function stopped() client.post("/api/workers/" .. tostring(stop.id) .. "/stopped", {}) end
