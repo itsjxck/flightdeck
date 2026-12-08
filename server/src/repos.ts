@@ -68,7 +68,10 @@ export interface WorktreeInfo {
   head: { sha: string; subject: string; at: string } | null;
 }
 
-const WT = Bun.which("wt") ?? ["/opt/homebrew/bin/wt", "/usr/local/bin/wt", join(homedir(), ".cargo/bin/wt")].find((p) => existsSync(p)) ?? "wt";
+const WT = Bun.which("wt") ?? [
+  "/opt/homebrew/bin/wt", "/usr/local/bin/wt", join(homedir(), ".cargo/bin/wt"),
+  join(homedir(), ".nix-profile/bin/wt"), `/etc/profiles/per-user/${process.env.USER}/bin/wt`, "/run/current-system/sw/bin/wt",
+].find((p) => existsSync(p)) ?? "wt";
 
 type WtItem = {
   branch?: string | null;

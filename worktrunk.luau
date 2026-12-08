@@ -59,6 +59,9 @@ local function find_executable(name)
 	for _, candidate in ipairs({
 		"/opt/homebrew/bin/" .. name, "/usr/local/bin/" .. name,
 		home .. "/.bun/bin/" .. name, home .. "/.local/bin/" .. name,
+		-- Nix: nix profile, nix-darwin/home-manager user packages, nix-darwin system packages.
+		home .. "/.nix-profile/bin/" .. name, "/etc/profiles/per-user/" .. (tern.getenv("USER") or "") .. "/bin/" .. name,
+		"/run/current-system/sw/bin/" .. name,
 	}) do
 		if tern.fs.exists(candidate) then
 			return candidate

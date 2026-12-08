@@ -10,6 +10,7 @@ Overseer is now **Flightdeck**, and adds Mission control.
 - **Mission control updates at once** (Tern 0.9.24): the server streams changes, so answers, questions and progress show without waiting for a poll. Its tab reports a waiting question (and running work) to Tern's tab status, inbox and Agents widget. The server runs as a spawned child Tern tracks, and restarts at once if it exits.
 - **Unlock SSH key** (palette): a `git fetch` in a floating terminal so a hardware security key can prompt.
 - The sidebar gains a Mission control button, a Goals section, each agent's task, and one-line agent rows; sessions follow their space's name.
+- Finds `bun`, `gh` and `wt` installed with Nix (nix profile, home-manager, nix-darwin). Tern's own `PATH` is macOS's bare `/usr/bin:/bin:/usr/sbin:/sbin`, so these were missed and Mission control's server never started.
 
 ## 3.0.0 (unreleased)
 

@@ -44,7 +44,7 @@ local function spawnServer(bun)
 end
 
 start = function()
-	-- Bun is looked up like wt is (PATH, Homebrew, ~/.bun/bin): Tern's PATH may not include it.
+	-- Bun is looked up like wt is (PATH, Homebrew, ~/.bun/bin, Nix profiles): Tern's PATH may not include it.
 	local bun = wt.find_executable("bun")
 	if not bun then client.warnOnce("bun", "Bun isn't installed; Mission control's server can't start"); return end
 	starting = true

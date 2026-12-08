@@ -4,6 +4,7 @@
 // Flightdeck never closes issues on its own: PRs close them with GitHub's
 // closing keywords ("Fixes owner/repo#12").
 import { existsSync } from "node:fs";
+import { homedir } from "node:os";
 
 export interface Issue {
   repo: string;       // owner/name
@@ -16,7 +17,10 @@ export interface Issue {
   updatedAt: string;
 }
 
-const GH = Bun.which("gh") ?? ["/opt/homebrew/bin/gh", "/usr/local/bin/gh"].find((p) => existsSync(p)) ?? "gh";
+const GH = Bun.which("gh") ?? [
+  "/opt/homebrew/bin/gh", "/usr/local/bin/gh",
+  `${homedir()}/.nix-profile/bin/gh`, `/etc/profiles/per-user/${process.env.USER}/bin/gh`, "/run/current-system/sw/bin/gh",
+].find((p) => existsSync(p)) ?? "gh";
 const LIST_LIMIT = 50;
 
 async function run(cmd: string[], cwd?: string): Promise<{ ok: boolean; out: string; err: string }> {
